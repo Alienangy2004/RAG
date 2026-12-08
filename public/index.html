@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Asistente de Trámites Escolares IA con arquitectura RAG y modelos locales en Ollama." />
+  <title>Asistente de Trámites Escolares IA | Control Escolar</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Encabezado principal -->
+    <header class="topbar" role="banner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+            <path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"></path>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1>Asistente de Trámites Escolares IA</h1>
+          <p>Orientación oficial 24/7 con RAG + Ollama Local</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div id="ollamaStatusBadge" class="status-pill status-checking" role="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="ollamaStatusText">Verificando Ollama…</span>
+        </div>
+
+        <button id="refreshStatusBtn" type="button" class="icon-btn" title="Verificar conexión con Ollama" aria-label="Verificar conexión con Ollama">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 2v6h-6"></path>
+            <path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path>
+            <path d="M3 22v-6h6"></path>
+            <path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Barra de configuración de modelo y acciones -->
+    <section class="toolbar" aria-label="Configuración del modelo de Inteligencia Artificial">
+      <div class="model-selector-group">
+        <label for="modelSelect" class="toolbar-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+            <rect x="9" y="9" width="6" height="6"></rect>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+          </svg>
+          Modelo Local:
+        </label>
+        <select id="modelSelect" class="model-select" aria-label="Seleccionar modelo de Ollama">
+          <option value="qwen2.5:latest">qwen2.5:latest — Principal (Por defecto)</option>
+          <option value="qwen2.5-coder:1.5b">qwen2.5-coder:1.5b — Ultrarrápido / Bajo RAM</option>
+          <option value="qwen2.5-coder:latest">qwen2.5-coder:latest — Avanzado</option>
+          <option value="llama2-uncensored:latest">llama2-uncensored:latest — Alternativo</option>
+        </select>
+      </div>
+
+      <div class="toolbar-actions">
+        <span id="ragBadge" class="rag-pill" title="Estado del índice documental">Índice RAG: verificando…</span>
+        <button id="clearChatBtn" type="button" class="secondary-btn" title="Limpiar historial de conversación">
+          Limpiar chat
+        </button>
+      </div>
+    </section>
+
+    <!-- Alerta de estado cuando Ollama está apagado o falta ingesta -->
+    <div id="systemAlert" class="system-alert hidden" role="alert">
+      <div class="alert-icon" aria-hidden="true">⚠️</div>
+      <div class="alert-content">
+        <strong id="systemAlertTitle">Aviso del sistema</strong>
+        <p id="systemAlertMessage"></p>
+      </div>
+    </div>
+
+    <!-- Contenedor principal -->
+    <div class="workspace">
+      <!-- Panel lateral (en escritorio) / Barra de consultas frecuentes (en móvil) -->
+      <aside class="quick-panel" aria-label="Consultas frecuentes y guía">
+        <div class="panel-header">
+          <h2>Consultas frecuentes</h2>
+          <p>Toca una pregunta para consultarla al instante:</p>
+        </div>
+
+        <div class="quick-chips" id="quickChips">
+          <button type="button" class="chip-btn" data-question="¿Cómo solicito una constancia de estudios, cuánto cuesta y cuánto tarda?">
+            📄 Constancias de estudios
+          </button>
+          <button type="button" class="chip-btn" data-question="¿Cuáles son los requisitos y horas para iniciar el Servicio Social?">
+            🤝 Requisitos Servicio Social
+          </button>
+          <button type="button" class="chip-btn" data-question="¿Qué documentos necesito para la inscripción de nuevo ingreso?">
+            🎒 Inscripción nuevo ingreso
+          </button>
+          <button type="button" class="chip-btn" data-question="¿Cómo es el proceso de reinscripción semestral en el SII?">
+            🔄 Reinscripción semestral
+          </button>
+          <button type="button" class="chip-btn" data-question="¿Qué requisitos piden para cursar Residencias Profesionales?">
+            🏢 Residencias Profesionales
+          </button>
+          <button type="button" class="chip-btn" data-question="¿Cuáles son los requisitos y modalidades de Titulación Integral?">
+            🎓 Titulación y modalidades
+          </button>
+          <button type="button" class="chip-btn" data-question="¿Qué becas existen y cómo activo mi ficha escolar en SUBES?">
+            🏅 Becas y ficha SUBES
+          </button>
+          <button type="button" class="chip-btn" data-question="¿Cuál es el horario de Control Escolar y qué atiende cada ventanilla?">
+            🕒 Horarios y ventanillas
+          </button>
+          <button type="button" class="chip-btn" data-question="¿Cuáles son las fechas clave del Calendario Escolar 2026?">
+            📅 Calendario Escolar 2026
+          </button>
+        </div>
+
+        <div class="office-card">
+          <h3>Atención Presencial</h3>
+          <ul>
+            <li><strong>Ubicación:</strong> Edificio Administrativo, Planta Baja (Ventanillas 1–4)</li>
+            <li><strong>Lunes a Viernes:</strong> 08:30–14:00 h y 16:00–19:30 h</li>
+            <li><strong>Correo:</strong> controlescolar@instituto.edu.mx</li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Área de conversación -->
+      <main class="chat-panel" aria-label="Área de conversación">
+        <div id="chatMessages" class="chat-messages" aria-live="polite">
+          <!-- Mensaje inicial de bienvenida -->
+          <article class="message message-assistant welcome-card">
+            <div class="message-avatar" aria-hidden="true">IA</div>
+            <div class="message-body">
+              <div class="message-header">
+                <span class="message-author">Asistente de Control Escolar</span>
+                <span class="badge badge-verified">Base Oficial 2026</span>
+              </div>
+              <div class="message-content">
+                <p>¡Hola! Soy tu asistente virtual conectado a la normativa vigente de <strong>Control Escolar</strong>. Puedo orientarte paso a paso sobre:</p>
+                <ul>
+                  <li>Inscripciones, reinscripciones, bajas y constancias oficiales.</li>
+                  <li>Servicio Social, Residencias Profesionales y créditos complementarios.</li>
+                  <li>Becas institucionales/SUBES, Titulación Integral, horarios y calendario 2026.</li>
+                </ul>
+                <p class="welcome-note">Todas las respuestas incluyen las <strong>fuentes documentales exactas</strong> (documento, sección y página) y nunca inventan requisitos.</p>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Formulario de envío -->
+        <footer class="composer-wrapper">
+          <form id="chatForm" class="composer-form" novalidate>
+            <div class="input-box">
+              <label for="questionInput" class="sr-only">Escribe tu pregunta sobre trámites escolares</label>
+              <textarea
+                id="questionInput"
+                name="question"
+                rows="1"
+                maxlength="420"
+                placeholder="Escribe tu consulta escolar aquí (ej. ¿Cuánto cuesta el kardex certificado?)..."
+                autocomplete="off"
+                required
+              ></textarea>
+              <button id="sendBtn" type="submit" class="send-btn" aria-label="Enviar consulta">
+                <span class="send-btn-text">Consultar</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </button>
+            </div>
+
+            <div class="composer-meta">
+              <span id="validationMessage" class="validation-msg" role="alert"></span>
+              <span id="charCounter" class="char-counter">0 / 400</span>
+            </div>
+          </form>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "name": "asistente-tramites-escolares-ia",
+  "version": "1.0.0",
+  "description": "Asistente inteligente de trámites administrativos y escolares con arquitectura RAG y modelos locales en Ollama.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "ingest": "node scripts/ingest.js",
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "rag",
+    "ollama",
+    "tramites-escolares",
+    "ia-local",
+    "express",
+    "qwen2.5"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
